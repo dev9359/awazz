@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Awaaz setup helper</title>
+<style>
+  :root { color-scheme: light dark; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { max-width: 46rem; margin: 0 auto; padding: 1.25rem; line-height: 1.5; }
+  h1 { font-size: 1.5rem; margin: 0 0 .25rem; }
+  h2 { font-size: 1.15rem; margin: 2rem 0 .25rem; }
+  .card { border: 1px solid #8884; border-radius: 12px; padding: 1rem; margin: .75rem 0; }
+  label { display: block; font-weight: 600; margin: .75rem 0 .25rem; }
+  input, textarea { width: 100%; box-sizing: border-box; font: inherit; padding: .6rem; border-radius: 8px; border: 1px solid #8886; background: transparent; color: inherit; }
+  textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .85rem; }
+  button { font: inherit; padding: .65rem 1rem; border-radius: 10px; border: 0; background: #1a56db; color: #fff; cursor: pointer; margin: .5rem .5rem 0 0; }
+  button.secondary { background: #8883; color: inherit; }
+  .warn { border-color: #d97706; background: #d9770612; }
+  .ok { color: #15803d; font-weight: 600; }
+  .err { color: #b91c1c; font-weight: 600; }
+  small, .hint { opacity: .8; }
+  code { background: #8882; padding: .1rem .3rem; border-radius: 4px; }
+</style>
+</head>
+<body>
+<h1>Awaaz setup helper</h1>
+<p class="hint">This page runs only on your device. It does not send anything anywhere and it needs no internet. Save the file and open it in your browser. You can close it when you are done.</p>
+
+<h2>Step 1 · Make the alert keys (once)</h2>
+<p>These two keys let your server send “HELP” notifications to the family’s phones. Do this once and keep the private part safe.</p>
+<button id="make">Make my alert keys</button>
+<div id="keys" hidden>
+  <div class="card">
+    <label for="pub">Public key <small>(goes into the connection code in step 2; safe to share)</small></label>
+    <textarea id="pub" rows="3" readonly></textarea>
+    <button class="secondary" data-copy="pub">Copy public key</button>
+  </div>
+  <div class="card warn">
+    <label for="priv">Secret keys <small>(save this as <code>VAPID_KEYS</code> in Supabase → Edge Functions → Secrets. Never post it, never put it on GitHub.)</small></label>
+    <textarea id="priv" rows="9" readonly></textarea>
+    <button class="secondary" data-copy="priv">Copy secret keys</button>
+    <button class="secondary" id="dl">Download as a file</button>
+    <p><small>If you lose these keys, make new ones, update the secret, and make a new connection code. Everyone will then need to turn notifications on again.</small></p>
+  </div>
+</div>
+
+<h2>Step 2 · Make the connection code</h2>
+<p>Open your Supabase project → <b>Project Settings → API</b> (or <b>Connect</b>). Copy the project address and the <b>publishable</b> (or <b>anon</b>) key. <b>Never</b> use the <code>secret</code> or <code>service_role</code> key.</p>
+<label for="url">Project address</label>
+<input id="url" placeholder="https://abcdxyz.supabase.co" autocomplete="off" spellcheck="false" />
+<label for="anon">Publishable (anon) key</label>
+<input id="anon" placeholder="sb_publishable_… or eyJ…" autocomplete="off" spellcheck="false" />
+<label for="vap">Alert public key <small>(filled in by step 1; leave empty if you do not want alert notifications)</small></label>
+<input id="vap" placeholder="from step 1" autocomplete="off" spellcheck="false" />
+<button id="code">Make connection code</button>
+<p id="msg" role="status"></p>
+<div class="card" id="out" hidden>
+  <label for="cc">Connection code <small>(paste this into Awaaz → Family &amp; sync on each phone)</small></label>
+  <textarea id="cc" rows="4" readonly></textarea>
+  <button class="secondary" data-copy="cc">Copy connection code</button>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  function b64u(bytes) {
+    var s = ''; for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function b64uText(text) { return b64u(new TextEncoder().encode(text)); }
+  function b64uDecode(s) {
+    s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '=';
+    var bin = atob(s), out = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out;
+  }
+
+  $('make').onclick = async function () {
+    if (!window.crypto || !crypto.subtle) { alert('This browser cannot make keys here. Try a current Chrome, Edge, Firefox or Safari.'); return; }
+    var pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+    var pubJwk = await crypto.subtle.exportKey('jwk', pair.publicKey);
+    var privJwk = await crypto.subtle.exportKey('jwk', pair.privateKey);
+    var x = b64uDecode(pubJwk.x), y = b64uDecode(pubJwk.y);
+    var raw = new Uint8Array(65); raw[0] = 4; raw.set(x, 1); raw.set(y, 33);
+    var publicKey = { kty: 'EC', alg: 'ES256', crv: 'P-256', x: pubJwk.x, y: pubJwk.y, key_ops: ['verify'], ext: true };
+    var privateKey = { kty: 'EC', alg: 'ES256', crv: 'P-256', d: privJwk.d, x: privJwk.x, y: privJwk.y, key_ops: ['sign'], ext: true };
+    $('pub').value = b64u(raw);
+    $('priv').value = JSON.stringify({ publicKey: publicKey, privateKey: privateKey });
+    $('vap').value = $('pub').value;
+    $('keys').hidden = false;
+  };
+
+  $('dl').onclick = function () {
+    var blob = new Blob([$('priv').value], { type: 'application/json' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'awaaz-secret-keys.json';
+    document.body.appendChild(a); a.click(); a.remove();
+  };
+
+  document.addEventListener('click', function (e) {
+    var id = e.target && e.target.getAttribute && e.target.getAttribute('data-copy');
+    if (!id) return;
+    var el = $(id); el.focus(); el.select();
+    (navigator.clipboard ? navigator.clipboard.writeText(el.value) : Promise.reject()).catch(function () { document.execCommand('copy'); });
+    e.target.textContent = 'Copied ✓';
+  });
+
+  function fail(text) { var m = $('msg'); m.className = 'err'; m.textContent = text; $('out').hidden = true; }
+
+  $('code').onclick = function () {
+    var u = $('url').value.trim(), k = $('anon').value.trim(), v = $('vap').value.trim();
+    var url;
+    try { url = new URL(u); } catch (e) { return fail('The project address is not valid. It looks like https://something.supabase.co'); }
+    if (url.protocol !== 'https:') return fail('The address must start with https://');
+    if (k.length < 20 || /\s/.test(k)) return fail('That key does not look right. Copy the whole publishable (anon) key.');
+    if (/service_role/i.test(k) || k.indexOf('sb_secret_') === 0) return fail('That is a SECRET key. Do not use it here. Use the publishable (anon) key.');
+    if (k.split('.').length === 3) {
+      try {
+        var payload = JSON.parse(new TextDecoder().decode(b64uDecode(k.split('.')[1])));
+        if (payload.role && payload.role !== 'anon') return fail('That key carries the "' + payload.role + '" role. Use the publishable (anon) key instead.');
+      } catch (e) { /* not a readable key; the app checks it again */ }
+    }
+    if (v && !/^[A-Za-z0-9_-]{60,120}$/.test(v)) return fail('The alert public key does not look right. Copy it again from step 1.');
+    var cfg = v ? { u: url.origin, k: k, v: v } : { u: url.origin, k: k };
+    $('cc').value = 'AWAAZ1.' + b64uText(JSON.stringify(cfg));
+    $('out').hidden = false;
+    var m = $('msg'); m.className = 'ok'; m.textContent = 'Done. Copy the code below.';
+  };
+})();
+</script>
+</body>
+</html>
