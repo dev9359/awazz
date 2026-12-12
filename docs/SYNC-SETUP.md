@@ -49,7 +49,7 @@ Family members sign in with an email address and a password. Any email address w
 1. Open `tools/setup-helper.html` from this repository in your computer's browser (double-click it). It runs on your computer only and uses no internet.
 2. Click **Make my alert keys**.
 3. Keep that tab open; you need both parts:
-   - the **Public key** goes into the connection code (step 6);
+   - the **Public key** can go into the connection code (step 6), but since v0.5.1 it is optional: signed-in family phones ask the server for it;
    - the **Secret keys** go into Supabase (step 5). **Download them as a file** and keep it somewhere private. Never put them in GitHub.
 
 ## 5. Put the alert sender online
@@ -148,7 +148,7 @@ Limits: the free plan gives 500 MB of database and 1 GB of file storage. A famil
 | What you see | What to try |
 | --- | --- |
 | "This is not an Awaaz connection code" | Copy the whole code, starting at `AWAAZ1.` |
-| "Notifications are not set up on the server" | The code was made without the alert public key. Redo step 6 with it filled in |
+| "The server is not set up for alerts yet" | The secret `VAPID_KEYS` is missing or damaged in Supabase (Edge Functions, Secrets). Add it again from step 4 and tap **Check again** on the family home screen |
 | Test alert says no other phone is set up | No one else has pressed **Alert this phone on HELP** yet |
 | Alert did not arrive on one phone | Open Awaaz on it, press **Switch off on this phone** then **Alert this phone on HELP**; on iPhone check it was opened from the Home Screen icon |
 | Cannot join: "wrong or expired code" | Codes last 48 hours and work once; make a new invite |

@@ -34,6 +34,8 @@ export class FakeServer {
   sent: { alertId: string; push: string[]; telegram: number }[] = [];
   down = false;
   failSend = 0;
+  /** The notification key the server hands out (null = the server has none). */
+  pushKey: string | null = null;
   n = 0;
 
   id(prefix: string): string {
@@ -238,6 +240,10 @@ export class FakeBackend implements Backend {
       a.ackedByName = f.members.find((m) => m.userId === me)!.displayName;
       this.server.emitAlert(f.id, a);
     }
+  }
+
+  async pushKey(): Promise<string | null> {
+    return this.server.pushKey;
   }
 
   async savePushSubscription(sub: PushSub) {

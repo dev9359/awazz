@@ -3,9 +3,11 @@ import { DEFAULT_SETTINGS, db, hashPin, saveSettings } from '../core/db';
 import { isAlarmRunning, startAlarm } from '../core/alarm';
 import { announce } from '../core/loudness';
 import { listVoices, speak } from '../core/speak';
+import { withTimeout, wipeThisPhone } from '../core/fresh';
 import { clearTyped } from '../core/typed';
 import type { BoostLevel, ConfirmMode, KeyboardSize, Lang, ScanMode, Settings as S, Theme } from '../core/types';
-import { useSync } from '../sync/instance';
+import { sync, useSync } from '../sync/instance';
+import { TwoStep } from './editor/parts';
 import { Icon, type IconName } from './icons';
 
 interface Props {
@@ -527,6 +529,7 @@ function PrivacyPage() {
   const [newPin, setNewPin] = useState('');
   const [pinMsg, setPinMsg] = useState('');
   const [msg, setMsg] = useState('');
+  const [freshBusy, setFreshBusy] = useState(false);
 
   const savePin = async () => {
     if (!/^\d{4,8}$/.test(newPin)) {
@@ -541,6 +544,15 @@ function PrivacyPage() {
     await db.usage.clear();
     await clearTyped();
     setMsg('History cleared. The Likely-now row and the keyboard suggestions start again.');
+  };
+
+  const startFresh = async () => {
+    setFreshBusy(true);
+    // Best effort and quick: stop alerts for this phone and sign out, then wipe whatever happens.
+    await withTimeout(sync.disablePush().catch(() => undefined), 4000);
+    await withTimeout(sync.disconnect().catch(() => undefined), 4000);
+    await wipeThisPhone();
+    window.location.replace(import.meta.env.BASE_URL);
   };
 
   return (
@@ -570,6 +582,18 @@ function PrivacyPage() {
             Clear history
           </button>
           {msg ? <span className="ok">{msg}</span> : null}
+        </Row>
+      </Card>
+      <Card>
+        <Row
+          label="Start fresh on this phone"
+          hint="Erases everything on this phone and goes back to the first screen: all words, photos, recordings, settings, the PIN, history and the family link. Other phones and the server are not changed."
+        >
+          {freshBusy ? (
+            <span className="muted">Erasing…</span>
+          ) : (
+            <TwoStep label="Erase everything on this phone" confirmLabel="Tap again to erase" className="btn danger" onConfirm={() => void startFresh()} />
+          )}
         </Row>
       </Card>
     </>

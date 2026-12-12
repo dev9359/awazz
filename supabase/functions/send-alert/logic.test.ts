@@ -40,6 +40,7 @@ function setup(over: Partial<SendAlertDeps> = {}, alertOver: Partial<AlertRecord
       calls.telegram.push(c);
       return true;
     },
+    publicKey: async () => 'BPUBLICKEY',
     now: () => NOW,
     appUrl: 'https://example.github.io/awaaz/',
     ...over,
@@ -60,6 +61,27 @@ describe('send-alert', () => {
     expect(calls.telegram).toEqual([111, 222]);
     expect(calls.subsFor).toBe('fam1/ravi'); // the sender's own phone is left out
     expect(calls.bumped).toBe(1);
+  });
+
+  it('tells a signed-in phone the public key, and that the server is ready', async () => {
+    const { deps, calls } = setup();
+    const res = await handleSendAlert(post({ action: 'info' }), deps);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ready: true, publicKey: 'BPUBLICKEY' });
+    expect(calls.bumped).toBe(0);
+    expect(calls.push).toEqual([]);
+  });
+
+  it('says not ready, without failing, when the server has no usable key', async () => {
+    const { deps } = setup({ publicKey: async () => { throw new Error('VAPID_KEYS missing'); } });
+    const res = await handleSendAlert(post({ action: 'info' }), deps);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ready: false, publicKey: null });
+  });
+
+  it('does not give the key to someone who is not signed in', async () => {
+    const res = await handleSendAlert(post({ action: 'info' }), setup({ getUserId: async () => null }).deps);
+    expect(res.status).toBe(401);
   });
 
   it('answers the browser pre-flight request', async () => {

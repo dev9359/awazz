@@ -290,3 +290,81 @@ describe('HELP', () => {
     expect(b.m.incoming()[0].kind).toBe('test');
   });
 });
+
+describe('alerts on a family phone', () => {
+  const SERVER_KEY = 'B' + 'k'.repeat(86);
+
+  function pushApiFake() {
+    const used: string[] = [];
+    let sub: { endpoint: string; p256dh: string; auth: string } | null = null;
+    let perm: NotificationPermission = 'default';
+    return {
+      used,
+      api: {
+        supported: () => true,
+        permission: () => perm,
+        request: async (): Promise<NotificationPermission> => (perm = 'granted'),
+        subscribe: async (key: string) => {
+          used.push(key);
+          sub = { endpoint: `https://push.example/${used.length}`, p256dh: 'p', auth: 'a' };
+          return sub;
+        },
+        current: async () => sub,
+        unsubscribe: async () => {
+          const e = sub?.endpoint ?? null;
+          sub = null;
+          return e;
+        },
+      },
+    };
+  }
+
+  async function familyPhone(codeText: string) {
+    const fake = pushApiFake();
+    const db = new AwaazDB(`mgr-${++n}-${Math.random()}`);
+    await ensureSeeded(db);
+    const backend = new FakeBackend(server);
+    const m = new SyncManager({ db, loadBackend: async () => backend, timing: FAST, pushApi: fake.api });
+    await m.init();
+    await m.connect(codeText);
+    await m.signUp(`a${n}@example.com`, 'password123');
+    await m.createFamily('Sharma family', 'Ravi');
+    await settle(m);
+    return { m, fake, backend };
+  }
+
+  it('uses the key the server hands out when the connection code has none', async () => {
+    server.pushKey = SERVER_KEY;
+    const { m, fake } = await familyPhone(CODE);
+    await m.refreshPush();
+    expect(m.getState().push).toBe('off');
+    await m.enablePush();
+    expect(m.getState().push).toBe('on');
+    expect(fake.used).toEqual([SERVER_KEY]);
+    expect(server.families.values().next().value!.subs).toHaveLength(1);
+  });
+
+  it('prefers the key in the connection code', async () => {
+    server.pushKey = SERVER_KEY;
+    const own = 'B' + 'c'.repeat(86);
+    const { m, fake } = await familyPhone(encodeConnectionCode({ u: 'https://abc.supabase.co', k: 'sb_publishable_' + 'x'.repeat(30), v: own }));
+    await m.enablePush();
+    expect(fake.used).toEqual([own]);
+  });
+
+  it('says the server is not ready when it has no key, and recovers once it has one', async () => {
+    server.pushKey = null;
+    const { m, fake } = await familyPhone(CODE);
+    await m.refreshPush();
+    expect(m.getState().push).toBe('no-key');
+    await expect(m.enablePush()).rejects.toThrow(/not set up for alerts/);
+    expect(fake.used).toEqual([]);
+    // a connection change forgets the old answer
+    await m.disconnect();
+    server.pushKey = SERVER_KEY;
+    await m.connect(CODE);
+    await m.signIn(`a${n}@example.com`, 'password123');
+    await m.refreshPush();
+    expect(m.getState().push).toBe('off');
+  });
+});

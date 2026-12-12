@@ -70,6 +70,8 @@ export interface Backend {
   sendAlert(alertId: string): Promise<SendResult>;
   ackAlert(id: string): Promise<void>;
 
+  /** The server's public notification key (null when the server has none). Lets a phone turn alerts on without any key in its connection code. */
+  pushKey(): Promise<string | null>;
   savePushSubscription(sub: PushSub): Promise<void>;
   removePushSubscription(endpoint: string): Promise<void>;
   createTelegramLink(): Promise<string>;

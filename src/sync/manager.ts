@@ -116,6 +116,8 @@ export class SyncManager {
   private listeners = new Set<() => void>();
   private backend: Backend | null = null;
   private cfg: ConnectionConfig | null = null;
+  /** The server's own notification key, asked for once per connection. */
+  private serverPushKey: string | null = null;
   private unsubscribe: (() => void) | null = null;
   private syncTimer: ReturnType<typeof setTimeout> | null = null;
   private inFlight: Promise<void> | null = null;
@@ -266,6 +268,7 @@ export class SyncManager {
   // ------------------------------------------------------------ connect / accounts
   async connect(codeText: string): Promise<void> {
     const cfg = decodeConnectionCode(codeText);
+    this.serverPushKey = null;
     await this.db.kv.put({ key: 'syncConfig', value: cfg });
     await this.init();
   }
@@ -289,6 +292,7 @@ export class SyncManager {
     await resetSyncState(this.db);
     this.backend = null;
     this.cfg = null;
+    this.serverPushKey = null;
     this.set({ ...INITIAL, phase: 'unconfigured', online: this.state.online });
   }
 
@@ -544,11 +548,30 @@ export class SyncManager {
   }
 
   // ------------------------------------------------------------ push notifications on this phone
+  /**
+   * The key to subscribe with: the one in the connection code if there is one, otherwise the
+   * server's own (asked once, signed in). known=false means we could not ask (not signed in yet, or offline).
+   */
+  private async lookupPushKey(): Promise<{ key: string | null; known: boolean }> {
+    if (this.cfg?.v) return { key: this.cfg.v, known: true };
+    if (this.serverPushKey) return { key: this.serverPushKey, known: true };
+    if (!this.backend || this.state.phase !== 'ready') return { key: null, known: false };
+    const key = await this.backend.pushKey();
+    this.serverPushKey = key;
+    return { key, known: true };
+  }
+
   async refreshPush(): Promise<void> {
     const api = this.deps.pushApi;
     if (!api || !api.supported()) return this.set({ push: 'unsupported' });
-    if (!this.cfg?.v) return this.set({ push: 'no-key' });
     if (api.permission() === 'denied') return this.set({ push: 'denied' });
+    let found: { key: string | null; known: boolean } = { key: null, known: false };
+    try {
+      found = await this.lookupPushKey();
+    } catch {
+      /* offline: carry on with what this phone already knows */
+    }
+    if (found.known && !found.key) return this.set({ push: 'no-key' });
     const wanted = (await this.db.kv.get('pushWanted'))?.value === true;
     try {
       const sub = await api.current();
@@ -566,13 +589,17 @@ export class SyncManager {
   async enablePush(): Promise<void> {
     const api = this.deps.pushApi;
     if (!api || !api.supported()) throw new BackendError('This phone or browser cannot receive notifications. On iPhone, add Awaaz to the Home Screen first (iOS 16.4 or newer).', 'unsupported');
-    if (!this.cfg?.v) throw new BackendError('Notifications are not set up on the server (no notification key in the connection code).', 'no_key');
+    const { key } = await this.lookupPushKey();
+    if (!key) {
+      this.set({ push: 'no-key' });
+      throw new BackendError('The server is not set up for alerts yet. Whoever set it up needs to add the notification keys (VAPID_KEYS) in Supabase. See the setup guide.', 'no_key');
+    }
     const perm = await api.request();
     if (perm !== 'granted') {
       this.set({ push: perm === 'denied' ? 'denied' : 'off' });
       throw new BackendError('Notifications are blocked. Allow them in the phone settings for this app, then try again.', 'denied');
     }
-    const sub = await api.subscribe(this.cfg.v);
+    const sub = await api.subscribe(key);
     await this.need().savePushSubscription({ ...sub, userAgent: navigator.userAgent });
     await this.db.kv.put({ key: 'pushWanted', value: true });
     this.set({ push: 'on' });

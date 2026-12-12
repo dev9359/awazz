@@ -384,7 +384,7 @@ function PushControls({ run, busy }: { run: Run; busy: boolean }) {
   const label: Record<typeof s.push, string> = {
     unsupported:
       'This browser cannot show notifications. On iPhone, add Awaaz to the Home Screen first (needs iOS 16.4 or newer), then open it from there.',
-    'no-key': 'Notifications are not set up on the server yet (the connection code has no notification key). See the setup guide.',
+    'no-key': 'The server is not set up for alerts yet. Whoever set up Supabase needs to add the notification keys (the secret VAPID_KEYS). See the setup guide.',
     denied: 'Notifications are blocked for Awaaz. Allow them in the phone settings, then come back.',
     off: 'Notifications are off on this phone. Switch them on to be told when someone presses HELP.',
     on: 'This phone will be alerted when someone presses HELP.',

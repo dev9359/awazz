@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { buzz } from '../core/device';
 import { sync, useSync } from '../sync/instance';
 import { ago } from './SyncScreen';
+import { AlertsCard } from './AlertsCard';
 import { Icon } from './icons';
 
 interface Props {
@@ -82,15 +83,7 @@ export function FamilyHome({ onEditor, onSync, onSettings, onPreview }: Props) {
         </p>
       ) : null}
 
-      {connected && s.push !== 'on' && s.push !== 'unsupported' && s.push !== 'no-key' ? (
-        <section className="callout">
-          <strong>Alerts are off on this phone.</strong>
-          <span className="muted">Switch them on so you are told when someone presses HELP, even when Awaaz is closed.</span>
-          <button type="button" className="btn primary" onClick={onSync}>
-            Set up alerts
-          </button>
-        </section>
-      ) : null}
+      {connected ? <AlertsCard /> : null}
 
       {err ? <p className="warn">{err}</p> : null}
 

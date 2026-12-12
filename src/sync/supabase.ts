@@ -270,6 +270,15 @@ export class SupabaseBackend implements Backend {
   }
 
   // ---- notification channels
+  async pushKey(): Promise<string | null> {
+    return this.guard(async () => {
+      const { data, error } = await this.client.functions.invoke('send-alert', { body: { action: 'info' } });
+      if (error) throw friendly({ message: error.message }, 'Could not reach the alert service.');
+      const k = (data as { publicKey?: unknown } | null)?.publicKey;
+      return typeof k === 'string' && /^[A-Za-z0-9_-]{60,120}$/.test(k) ? k : null;
+    });
+  }
+
   async savePushSubscription(sub: PushSub) {
     await this.guard(async () =>
       this.ok(

@@ -33,6 +33,8 @@ export interface SendAlertDeps {
   sendPush(sub: PushSub, payload: string, urgent: boolean): Promise<number>;
   /** true when Telegram accepted the message */
   sendTelegram(chatId: number, text: string): Promise<boolean>;
+  /** The public half of the server's VAPID key, so phones never need it typed or pasted. Null when the server has no usable key. */
+  publicKey(): Promise<string | null>;
   now(): number;
   /** Address of the app, put in Telegram messages so a tap opens it. Optional. */
   appUrl?: string;
@@ -81,12 +83,23 @@ export async function handleSendAlert(req: Request, deps: SendAlertDeps): Promis
   const userId = await deps.getUserId(req);
   if (!userId) return json(401, { error: 'Please sign in again.' });
 
-  let alertId: unknown;
+  let body: { alert_id?: unknown; action?: unknown };
   try {
-    alertId = ((await req.json()) as { alert_id?: unknown }).alert_id;
+    body = (await req.json()) as { alert_id?: unknown; action?: unknown };
   } catch {
     return json(400, { error: 'Bad request.' });
   }
+  // "Is this server ready for alerts, and what is its public key?" Any signed-in family phone may ask.
+  if (body.action === 'info') {
+    let publicKey: string | null = null;
+    try {
+      publicKey = await deps.publicKey();
+    } catch {
+      publicKey = null;
+    }
+    return json(200, { ready: publicKey !== null, publicKey });
+  }
+  const alertId = body.alert_id;
   if (typeof alertId !== 'string' || !UUID.test(alertId)) return json(400, { error: 'Bad alert id.' });
 
   const member = await deps.getMembership(userId);

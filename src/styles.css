@@ -1150,6 +1150,20 @@ select.input {
   flex-direction: column;
   gap: 10px;
 }
+.alerts-card.is-on {
+  border-color: var(--ok);
+  background: var(--ok-soft);
+}
+.alerts-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.alerts-card .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
 .sticky-actions {
   position: sticky;
   bottom: 0;

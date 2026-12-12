@@ -14,13 +14,23 @@ import { handleSendAlert, type AlertRecord, type SendAlertDeps } from './logic.t
 const url = Deno.env.get('SUPABASE_URL')!;
 const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 
+let vapidKeys: Promise<CryptoKeyPair> | null = null;
+function getVapidKeys() {
+  vapidKeys ??= webpush.importVapidKeys(JSON.parse(Deno.env.get('VAPID_KEYS') ?? ''), { extractable: false });
+  vapidKeys.catch(() => (vapidKeys = null)); // try again next time if the secret was missing
+  return vapidKeys;
+}
+
+// Push services (Apple's especially) want a contact that starts with mailto: or https://.
+function contact(): string {
+  const raw = (Deno.env.get('VAPID_SUBJECT') ?? '').trim();
+  return /^(mailto:[^\s@]+@[^\s@]+|https:\/\/\S+)$/.test(raw) ? raw : 'mailto:nobody@example.com';
+}
+
 let appServer: Promise<webpush.ApplicationServer> | null = null;
 function getAppServer() {
-  appServer ??= (async () => {
-    const keys = await webpush.importVapidKeys(JSON.parse(Deno.env.get('VAPID_KEYS') ?? ''), { extractable: false });
-    return webpush.ApplicationServer.new({ contactInformation: Deno.env.get('VAPID_SUBJECT') ?? 'mailto:nobody@example.com', vapidKeys: keys });
-  })();
-  appServer.catch(() => (appServer = null)); // try again next time if the secret was missing
+  appServer ??= (async () => webpush.ApplicationServer.new({ contactInformation: contact(), vapidKeys: await getVapidKeys() }))();
+  appServer.catch(() => (appServer = null));
   return appServer;
 }
 
@@ -84,6 +94,9 @@ const deps: SendAlertDeps = {
       body: JSON.stringify({ chat_id: chatId, text }),
     });
     return r.ok;
+  },
+  async publicKey() {
+    return await webpush.exportApplicationServerKey(await getVapidKeys());
   },
   now: () => Date.now(),
   appUrl: Deno.env.get('APP_URL') ?? undefined,
