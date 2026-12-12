@@ -24,7 +24,8 @@ export const HELP_PHRASE: Record<Lang, string> = {
   hi: 'मुझे मदद चाहिए। कृपया अभी आइए।',
 };
 
-function audioContext(): Ctx | null {
+/** The one audio context shared by the siren, beeps and the voice booster. */
+export function sharedAudioContext(): Ctx | null {
   const Ctor: typeof AudioContext | undefined =
     window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Ctor) return null;
@@ -34,7 +35,14 @@ function audioContext(): Ctx | null {
 
 /** Call from a user gesture (the 'Tap to start' screen) so the alarm can sound later. */
 export function unlockAudio(): void {
-  const c = audioContext();
+  // iOS 17+: play as "media" so the sound follows the media volume and ignores the silent switch.
+  try {
+    const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+    if (session) session.type = 'playback';
+  } catch {
+    /* not supported */
+  }
+  const c = sharedAudioContext();
   if (c && c.state === 'suspended') void c.resume();
 }
 
@@ -45,7 +53,7 @@ export function isAlarmRunning(): boolean {
 export function startAlarm(lang: Lang, rate = 0.9): void {
   if (running) return;
   running = true;
-  const c = audioContext();
+  const c = sharedAudioContext();
   if (c) {
     if (c.state === 'suspended') void c.resume();
     osc = c.createOscillator();
@@ -94,7 +102,7 @@ export function stopAlarm(): void {
 
 /** A short beep used when a tile is armed or activated. */
 export function tick(kind: 'arm' | 'go' = 'arm'): void {
-  const c = audioContext();
+  const c = sharedAudioContext();
   if (!c || c.state !== 'running') return;
   const o = c.createOscillator();
   const g = c.createGain();

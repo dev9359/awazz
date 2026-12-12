@@ -1,9 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { db } from '../../core/db';
-import { describeMicError, playBlob, recordingSupported, resizeImage, startRecording, type Recorder } from '../../core/media';
+import { formatKb, type Squeezed } from '../../core/image';
+import { describeMicError, recordingSupported, startRecording, type Recorder } from '../../core/media';
+import { loadSettings } from '../../core/db';
+import { playClip } from '../../core/loudness';
 import { deleteMedia, putMedia } from '../../core/store';
 import { speak } from '../../core/speak';
 import type { Lang, Localized } from '../../core/types';
+import { Icon } from '../icons';
+import { CropDialog } from './CropDialog';
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
@@ -145,17 +150,36 @@ export function PhotoField({ mediaId, onChange, tracker }: { mediaId: string | u
   const cam = useRef<HTMLInputElement>(null);
   const pick = useRef<HTMLInputElement>(null);
   const [err, setErr] = useState('');
+  const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
+  /** The picture waiting in the crop screen. */
+  const [pending, setPending] = useState<Blob | null>(null);
 
-  const handle = async (file: File | undefined) => {
+  const choose = (file: File | undefined) => {
     if (!file) return;
     setErr('');
+    setNote('');
+    setPending(file);
+  };
+
+  const cropAgain = async () => {
+    if (!mediaId) return;
+    const row = await db.media.get(mediaId);
+    if (row) {
+      setErr('');
+      setNote('');
+      setPending(row.blob);
+    }
+  };
+
+  const finish = async (r: Squeezed) => {
+    setPending(null);
     setBusy(true);
     try {
-      const small = await resizeImage(file);
-      const id = await putMedia(small, 'image');
+      const id = await putMedia(r.blob, 'image');
       tracker.created(id);
       onChange(id);
+      setNote(`Saved at ${formatKb(r.blob.size)}.`);
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Could not add the picture.');
     } finally {
@@ -164,26 +188,37 @@ export function PhotoField({ mediaId, onChange, tracker }: { mediaId: string | u
   };
 
   return (
-    <div className="field">
+    <div className="field photo-field">
       <span className="field-label">Photo (optional)</span>
-      <span className="muted">A real photo is easier to recognise than a symbol.</span>
-      {url ? <img className="photo-preview" src={url} alt="" /> : null}
+      <span className="muted">A real photo is easier to recognise than a symbol. After you choose one, you can crop it.</span>
+      {url ? <img className="photo-preview" src={url} alt="" data-testid="photo-preview" /> : null}
+      {note ? <span className="photo-meta ok">{note}</span> : null}
       <div className="row">
         <button type="button" className="btn" disabled={busy} onClick={() => cam.current?.click()}>
-          📷 Take photo
+          <Icon name="camera" size={20} />
+          Take photo
         </button>
         <button type="button" className="btn" disabled={busy} onClick={() => pick.current?.click()}>
-          🖼️ Choose photo
+          <Icon name="photo" size={20} />
+          Choose photo
         </button>
         {mediaId ? (
-          <button type="button" className="btn" onClick={() => onChange(undefined)}>
-            Remove photo
-          </button>
+          <>
+            <button type="button" className="btn" disabled={busy} onClick={() => void cropAgain()}>
+              <Icon name="crop" size={20} />
+              Crop again
+            </button>
+            <button type="button" className="btn" disabled={busy} onClick={() => { setNote(''); onChange(undefined); }}>
+              <Icon name="trash" size={20} />
+              Remove photo
+            </button>
+          </>
         ) : null}
       </div>
-      <input ref={cam} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { void handle(e.target.files?.[0]); e.target.value = ''; }} />
-      <input ref={pick} type="file" accept="image/*" hidden onChange={(e) => { void handle(e.target.files?.[0]); e.target.value = ''; }} />
+      <input ref={cam} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { choose(e.target.files?.[0]); e.target.value = ''; }} />
+      <input ref={pick} type="file" accept="image/*" hidden onChange={(e) => { choose(e.target.files?.[0]); e.target.value = ''; }} />
       {err ? <span className="warn">{err}</span> : null}
+      {pending ? <CropDialog file={pending} onCancel={() => setPending(null)} onDone={(r) => void finish(r)} /> : null}
     </div>
   );
 }
@@ -228,7 +263,7 @@ export function RecordField(props: {
   const play = async () => {
     if (!mediaId) return;
     const row = await db.media.get(mediaId);
-    if (row) await playBlob(row.blob);
+    if (row) await playClip(row.blob, (await loadSettings()).recordingBoost);
   };
 
   return (
@@ -237,17 +272,20 @@ export function RecordField(props: {
       <div className="row">
         {state === 'idle' ? (
           <button type="button" className="btn" onClick={() => void start()} disabled={!recordingSupported()}>
-            ● {mediaId ? 'Record again' : 'Record'}
+            <Icon name="mic" size={20} />
+            {mediaId ? 'Record again' : 'Record'}
           </button>
         ) : (
           <button type="button" className="btn rec" onClick={() => void finish()}>
-            ■ Stop
+            <Icon name="stop" size={20} />
+            Stop
           </button>
         )}
         {mediaId && state === 'idle' ? (
           <>
             <button type="button" className="btn" onClick={() => void play()}>
-              ▶ Play recording
+              <Icon name="play" size={20} />
+              Play recording
             </button>
             <button type="button" className="btn" onClick={() => onChange(undefined)}>
               Use phone voice
@@ -255,7 +293,8 @@ export function RecordField(props: {
           </>
         ) : null}
         <button type="button" className="btn" onClick={() => speak(props.speakText, lang)}>
-          🔊 Hear phone voice
+          <Icon name="speak" size={20} />
+          Hear phone voice
         </button>
       </div>
       {state === 'recording' ? <span className="warn">Recording… speak now (up to 20 seconds).</span> : null}

@@ -4,8 +4,13 @@ import { buzz } from '../core/device';
 import { tick } from '../core/alarm';
 import { registerScanTarget } from '../core/scanRegistry';
 import { t } from '../core/i18n';
+import { toneVars } from '../core/palette';
 import type { Lang } from '../core/types';
 import { useConfirm, type HandleOptions } from './ConfirmContext';
+import { Icon, type IconName } from './icons';
+
+/** How a tile is painted: a calm tint of its colour, a quiet neutral, or one of the two solid colours. */
+export type TileTone = 'tint' | 'neutral' | 'danger' | 'accent';
 
 export interface TileSpec {
   id: string;
@@ -13,9 +18,13 @@ export interface TileSpec {
   /** Small second-language label. */
   alt?: string;
   emoji?: string;
+  /** A line icon. Wins over the emoji. */
+  icon?: IconName;
   swatch?: string;
   imageUrl?: string;
+  /** Base colour. Tinted tiles are made from it. */
   color: string;
+  tone?: TileTone;
   variant?: 'normal' | 'nav' | 'help' | 'action' | 'key';
   confirm?: HandleOptions;
   onActivate: () => void;
@@ -130,18 +139,20 @@ export function Tile({ spec, uiLang, armSound }: Props) {
   };
 
   const variant = spec.variant ?? 'normal';
+  const tone = spec.tone ?? 'tint';
   const style = {
-    '--tile': spec.color,
+    ...(tone === 'tint' ? toneVars(spec.color) : {}),
     '--hold-ms': `${c.holdMs}ms`,
     '--window-ms': `${c.windowMs}ms`,
   } as CSSProperties;
   const long = spec.label.length > 13;
+  const otherLang: Lang = uiLang === 'hi' ? 'en' : 'hi';
 
   return (
     <button
       ref={el}
       type="button"
-      className={`tile tile-${variant}${pressed ? ' pressed' : ''}${armed ? ' armed' : ''}${flash ? ' flash' : ''}${holding ? ' holding' : ''}`}
+      className={`tile tile-${variant} tone-${tone}${spec.imageUrl ? ' has-img' : ''}${pressed ? ' pressed' : ''}${armed ? ' armed' : ''}${flash ? ' flash' : ''}${holding ? ' holding' : ''}`}
       style={style}
       data-tile={spec.id}
       onPointerDown={onDown}
@@ -156,13 +167,21 @@ export function Tile({ spec, uiLang, armSound }: Props) {
         <img className="tile-img" src={spec.imageUrl} alt="" draggable={false} />
       ) : spec.swatch ? (
         <span className="tile-swatch" style={{ background: spec.swatch }} />
+      ) : spec.icon ? (
+        <Icon name={spec.icon} size={44} className="tile-icon" />
       ) : spec.emoji ? (
         <span className="tile-emoji" aria-hidden="true">
           {spec.emoji}
         </span>
       ) : null}
-      <span className={`tile-label${long ? ' long' : ''}`}>{spec.label}</span>
-      {spec.alt ? <span className="tile-alt">{spec.alt}</span> : null}
+      <span className={`tile-label${long ? ' long' : ''}`} lang={uiLang}>
+        {spec.label}
+      </span>
+      {spec.alt ? (
+        <span className="tile-alt" lang={otherLang}>
+          {spec.alt}
+        </span>
+      ) : null}
       {armed && c.mode === 'double' ? (
         <>
           <span className="tile-hint">{t(uiLang, 'tile.tapAgain')}</span>

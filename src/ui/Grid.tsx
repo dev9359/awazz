@@ -37,8 +37,9 @@ export function Grid({ tiles, cols, rows, uiLang, armSound, navSingleTap, onBack
     list.push({
       id: 'nav:back',
       label: t(uiLang, 'nav.back'),
-      emoji: '⬅️',
+      icon: 'back',
       color: '#37474f',
+      tone: 'neutral',
       variant: 'nav',
       confirm: nav,
       onActivate: onBack,
@@ -51,8 +52,9 @@ export function Grid({ tiles, cols, rows, uiLang, armSound, navSingleTap, onBack
     list.push({
       id: 'nav:more',
       label: `${t(uiLang, 'nav.more')} ${index + 1}/${pages.length}`,
-      emoji: '➡️',
+      icon: 'more',
       color: '#37474f',
+      tone: 'neutral',
       variant: 'nav',
       confirm: nav,
       onActivate: () => setPage((p) => (p + 1) % pages.length),

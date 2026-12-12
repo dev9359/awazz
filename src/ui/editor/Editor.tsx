@@ -4,6 +4,7 @@ import { db } from '../../core/db';
 import { EditError, deleteCategory, moveCategory, moveItem, saveCategory, saveItem } from '../../core/store';
 import { useMediaUrls } from '../../core/useMediaUrls';
 import type { ItemKind, Localized } from '../../core/types';
+import { Icon } from '../icons';
 import { BackupPanel } from './BackupPanel';
 import { ItemEditor } from './ItemEditor';
 import { OptionsEditor } from './OptionsEditor';
@@ -127,16 +128,16 @@ function CategoryView({ id, go, onNewCategory }: { id?: string; go: (v: View) =>
           <ul className="list">
             {(items ?? []).map((it, i, all) => (
               <li key={it.id} className="list-row">
-                <span className="thumb">{it.mediaId && urls.get(it.mediaId) ? <img src={urls.get(it.mediaId)} alt="" /> : it.emoji ?? '▫️'}</span>
+                <span className="thumb">{it.mediaId && urls.get(it.mediaId) ? <img src={urls.get(it.mediaId)} alt="" /> : it.emoji ?? ''}</span>
                 <button type="button" className="list-main as-button" onClick={() => go({ v: 'item', id: it.id, categoryId: id })}>
                   <strong>
-                    {it.pinned ? '★ ' : ''}
+                    {it.pinned ? <Icon name="star" size={16} className="inline-ic" /> : null}
                     {it.labels.en}
                   </strong>
                   <span className="muted">
                     {it.labels.hi}
                     {it.kind === 'choice' ? ' · choices' : ''}
-                    {it.audio.en || it.audio.hi ? ' · 🎙' : ''}
+                    {it.audio.en || it.audio.hi ? ' · voice recorded' : ''}
                     {it.hidden ? ' · hidden' : ''}
                   </span>
                 </button>
@@ -148,7 +149,7 @@ function CategoryView({ id, go, onNewCategory }: { id?: string; go: (v: View) =>
                     ▼
                   </button>
                   <button type="button" className="btn small" onClick={() => void saveItem({ id: it.id, hidden: !it.hidden })} aria-label={it.hidden ? 'Show' : 'Hide'}>
-                    {it.hidden ? '👁' : '🚫'}
+                    <Icon name={it.hidden ? 'preview' : 'hidden'} size={20} />
                   </button>
                 </span>
               </li>
@@ -180,7 +181,12 @@ export function Editor({ onClose }: { onClose: () => void }) {
       <header className="settings-head">
         <h1>{title}</h1>
         <button type="button" className="btn" onClick={back}>
-          {view.v === 'home' ? 'Close' : '← Back'}
+          {view.v === 'home' ? 'Close' : (
+            <>
+              <Icon name="chevronBack" size={20} />
+              Back
+            </>
+          )}
         </button>
       </header>
 

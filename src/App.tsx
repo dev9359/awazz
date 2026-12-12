@@ -6,7 +6,8 @@ import { db, ensureSeeded, loadSettings, logUsage, requestPersistence, saveSetti
 import { LANGUAGE_NAMES, t } from './core/i18n';
 import { rankLikely, sortOptionsByUse } from './core/ranking';
 import { cancelSpeech, primeSpeech, speak, waitForVoices } from './core/speak';
-import type { Item, Lang, Settings } from './core/types';
+import { announce, playClip } from './core/loudness';
+import type { BoostLevel, Item, Lang, Settings } from './core/types';
 import { STARTER_FOLLOWUPS, STARTER_ORDER } from './vocab/starter';
 import { AlarmOverlay } from './ui/AlarmOverlay';
 import { ConfirmProvider } from './ui/ConfirmContext';
@@ -25,6 +26,7 @@ import { RolePicker } from './ui/RolePicker';
 import { SyncScreen } from './ui/SyncScreen';
 import { sync, useSync } from './sync/instance';
 import { Tile, type TileSpec } from './ui/Tile';
+import { CATEGORY_ICON, Icon } from './ui/icons';
 import { VoiceCheck } from './ui/VoiceCheck';
 
 type Screen = { name: 'home' } | { name: 'category'; id: string } | { name: 'choice'; id: string } | { name: 'keyboard' };
@@ -32,15 +34,11 @@ type Screen = { name: 'home' } | { name: 'category'; id: string } | { name: 'cho
 const DAY = 86_400_000;
 const other = (l: Lang): Lang => (l === 'en' ? 'hi' : 'en');
 
-async function playRecording(mediaId: string): Promise<boolean> {
+async function playRecording(mediaId: string, boost: BoostLevel): Promise<boolean> {
   try {
     const row = await db.media.get(mediaId);
     if (!row) return false;
-    const url = URL.createObjectURL(row.blob);
-    const audio = new Audio(url);
-    audio.onended = () => URL.revokeObjectURL(url);
-    await audio.play();
-    return true;
+    return await playClip(row.blob, boost);
   } catch {
     return false;
   }
@@ -64,10 +62,24 @@ export default function App() {
     return sync.attachBrowser();
   }, [ready]);
 
+  const theme = settings?.theme;
   useEffect(() => {
-    if (!settings) return;
-    document.documentElement.dataset.theme = settings.theme;
-    document.documentElement.lang = settings.uiLang === 'hi' ? 'hi' : 'en';
+    if (!theme) return;
+    const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
+    const apply = () => {
+      const effective = theme === 'auto' ? (mq?.matches ? 'dark' : 'light') : theme;
+      document.documentElement.dataset.theme = effective;
+      // Colours the browser bar / status bar of the installed app.
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', effective === 'dark' ? '#121417' : '#f2f4f5');
+    };
+    apply();
+    if (theme !== 'auto' || !mq) return;
+    mq.addEventListener('change', apply);
+    return () => mq.removeEventListener('change', apply);
+  }, [theme]);
+
+  useEffect(() => {
+    if (settings) document.documentElement.lang = settings.uiLang === 'hi' ? 'hi' : 'en';
   }, [settings]);
 
   if (!ready || !settings) return <div className="boot" />;
@@ -112,7 +124,8 @@ function FamilyShell({ settings }: { settings: Settings }) {
       <ConfirmProvider settings={settings}>
         <Main settings={settings} preview />
         <button type="button" className="preview-exit" onClick={back}>
-          ← Family screen (preview: HELP does not alert anyone)
+          <Icon name="chevronBack" size={18} />
+          Family screen (preview: HELP does not alert anyone)
         </button>
       </ConfirmProvider>
     );
@@ -209,10 +222,11 @@ function Main({ settings, preview = false }: { settings: Settings; preview?: boo
     async (text: string, recording: string | undefined, log: { itemId: string; optionId?: string }) => {
       setSpoken({ text, at: Date.now() });
       void logUsage(log.itemId, log.optionId);
-      if (recording && (await playRecording(recording))) return;
+      await announce(settings.attentionChime);
+      if (recording && (await playRecording(recording, settings.recordingBoost))) return;
       speak(text, lang, { rate: settings.speechRate });
     },
-    [lang, settings.speechRate],
+    [lang, settings.speechRate, settings.attentionChime, settings.recordingBoost],
   );
 
   const activateItem = useCallback(
@@ -298,8 +312,10 @@ function Main({ settings, preview = false }: { settings: Settings; preview?: boo
 
   const helpTile: TileSpec = {
     id: 'help',
-    label: `🆘 ${t(lang, 'help.label')}`,
-    color: '#c62828',
+    label: t(lang, 'help.label'),
+    icon: 'help',
+    color: '#b3261e',
+    tone: 'danger',
     variant: 'help',
     confirm:
       settings.helpConfirm === 'single'
@@ -310,8 +326,9 @@ function Main({ settings, preview = false }: { settings: Settings; preview?: boo
   const langTile: TileSpec = {
     id: 'lang',
     label: LANGUAGE_NAMES[lang].native,
-    alt: `⇄ ${LANGUAGE_NAMES[other(lang)].native}`,
+    alt: LANGUAGE_NAMES[other(lang)].native,
     color: '#263238',
+    tone: 'neutral',
     variant: 'nav',
     confirm: nav,
     onActivate: toggleLanguage,
@@ -328,7 +345,8 @@ function Main({ settings, preview = false }: { settings: Settings; preview?: boo
         id: `cat:${c.id}`,
         label: c.names[lang],
         alt: settings.showSecondLabel ? c.names[other(lang)] : undefined,
-        emoji: c.emoji,
+        icon: CATEGORY_ICON[c.id],
+        emoji: CATEGORY_ICON[c.id] ? undefined : c.emoji,
         color: c.color,
         confirm: { lockoutMs: NAV_LOCKOUT_MS },
         onActivate: () => push({ name: 'category', id: c.id }),
@@ -417,16 +435,18 @@ function Main({ settings, preview = false }: { settings: Settings; preview?: boo
   };
 
   const stripTiles: TileSpec[] = [
-    { id: 'strip:speak', label: `🔊 ${t(lang, 'strip.speak')}`, color: '#2e7d32', variant: 'action', onActivate: speakQueue },
-    { id: 'strip:undo', label: `↩ ${t(lang, 'strip.undo')}`, color: '#455a64', variant: 'action', confirm: nav, onActivate: () => setQueue((q) => q.slice(0, -1)) },
-    { id: 'strip:clear', label: `✖ ${t(lang, 'strip.clear')}`, color: '#8d3b3b', variant: 'action', confirm: nav, onActivate: () => setQueue([]) },
+    { id: 'strip:speak', label: t(lang, 'strip.speak'), icon: 'speak', color: '#0f6b73', tone: 'accent', variant: 'action', onActivate: speakQueue },
+    { id: 'strip:undo', label: t(lang, 'strip.undo'), icon: 'undo', color: '#455a64', tone: 'neutral', variant: 'action', confirm: nav, onActivate: () => setQueue((q) => q.slice(0, -1)) },
+    { id: 'strip:clear', label: t(lang, 'strip.clear'), icon: 'clear', color: '#b3261e', variant: 'action', confirm: nav, onActivate: () => setQueue([]) },
   ];
 
   const showType = settings.keyboardEnabled && top.name !== 'keyboard';
   const typeTile: TileSpec = {
     id: 'type',
-    label: `⌨️ ${t(lang, 'kb.type')}`,
+    label: t(lang, 'kb.type'),
+    icon: 'keyboard',
     color: '#00695c',
+    tone: 'neutral',
     variant: 'nav',
     confirm: nav,
     onActivate: () => push({ name: 'keyboard' }),
@@ -461,7 +481,7 @@ function Main({ settings, preview = false }: { settings: Settings; preview?: boo
       <footer className="footer">
         <span className="footer-name">{t(lang, 'app.name')}</span>
         <HoldButton ms={3000} onDone={() => setGate(true)} className="gear" ariaLabel="Settings">
-          <span aria-hidden="true">⚙</span>
+          <Icon name="settings" size={18} />
           <span className="gear-hint">{t(lang, 'footer.hold')}</span>
         </HoldButton>
       </footer>

@@ -87,6 +87,8 @@ export const DEFAULT_SETTINGS: Settings = {
   predictions: true,
   scanMode: 'off',
   scanMs: 1500,
+  recordingBoost: 'louder',
+  attentionChime: false,
 };
 
 const USAGE_KEEP = 5000;

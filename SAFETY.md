@@ -12,7 +12,8 @@ Awaaz is a communication aid made by volunteers. It is **not a medical device** 
 
 - The siren and spoken request on the patient's own phone work with no internet. It needs the app to be **open and in front**, the screen on, and the sound on.
 - Phone volume must be up. On iPhone, check the silent switch. Do not use Do Not Disturb modes that mute media.
-- Test it every week: hold ⚙ for 3 seconds, enter the PIN, **HELP → Test alarm**.
+- **The phone's own voice cannot be made louder by this app.** A web page is not allowed to amplify it: it follows the phone's media volume. Only the siren (made by the app) and recorded family voices (lifted by Settings → Voice and sound) can be louder than that. Use Settings → Voice and sound → **Play sound check** to set the media volume, in the room where it will be used.
+- Test it every week: hold the Settings button for 3 seconds, enter the PIN, **HELP and alarm → Test alarm**.
 - **Family alerts (optional, v0.3).** When family sync is set up, HELP also notifies the other family phones and linked Telegram chats, and repeats about once a minute until someone taps **I'm coming**. The patient's screen shows "… is coming ✓" or a yellow warning if the alert could not be sent. Treat this as a helpful extra: a phone can miss a notification (battery saving, Do Not Disturb, no signal, phone off, notifications blocked, iPhone not added to the Home Screen). Never rely on it as the only way to be reached, and never tell the patient it will certainly arrive.
 - **Test the alert chain every week** with **Send a test alert** (Family & sync), on each phone that is supposed to receive it, and once a month trigger a real HELP with family nearby to confirm all phones buzz.
 - If the patient's phone has no internet, the siren still sounds but family phones are **not** told. The warning on his screen says so. When Wi-Fi comes back the app keeps trying for 5 minutes.
@@ -22,7 +23,7 @@ Awaaz is a communication aid made by volunteers. It is **not a medical device** 
 
 - It is a shortcut, not advice. It learns from his history and from a short starter guess (for example Pain, then Medicine), so it can be wrong. Nothing in it speaks without his own confirm. Yes, No and HELP never move.
 - It may offer a phrase that suits the time of day or the last thing he said, but it does not know how he feels. Always check that what was spoken is what he meant.
-- If the row looks odd after he has been ill or his routine changed, Settings → Safety → **Clear history** resets it.
+- If the row looks odd after he has been ill or his routine changed, Settings → Privacy and PIN → **Clear history** resets it.
 
 ## Typing and scanning (v0.4)
 

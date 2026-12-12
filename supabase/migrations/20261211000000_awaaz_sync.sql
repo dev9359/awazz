@@ -360,3 +360,12 @@ create policy media_write on storage.objects for insert to authenticated
   with check (bucket_id = 'media' and (storage.foldername(name))[1] = public.my_household()::text);
 create policy media_delete on storage.objects for delete to authenticated
   using (bucket_id = 'media' and (storage.foldername(name))[1] = public.my_household()::text);
+
+-- ---------------------------------------------------------------------------------------------
+-- The alert sender (Edge Function send-alert) runs with the server-side service_role. Newer
+-- Supabase projects no longer grant that role table access by default, so grant it explicitly.
+-- (service_role is never shipped to a phone; the app only ever uses the publishable key.)
+-- ---------------------------------------------------------------------------------------------
+grant usage on schema public to service_role;
+grant select, insert, update, delete on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to service_role;

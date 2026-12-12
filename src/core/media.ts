@@ -1,31 +1,5 @@
 /** Photos and voice recordings, all handled on the phone. */
 
-export const PHOTO_MAX_SIDE = 640;
-
-/** Shrinks a photo so it loads fast and uses little storage. Applies the camera rotation. */
-export async function resizeImage(file: Blob, maxSide = PHOTO_MAX_SIDE, quality = 0.82): Promise<Blob> {
-  if (!file.type.startsWith('image/')) throw new Error('That file is not a picture.');
-  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
-  try {
-    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
-    const w = Math.max(1, Math.round(bitmap.width * scale));
-    const h = Math.max(1, Math.round(bitmap.height * scale));
-    const canvas = document.createElement('canvas');
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('This browser cannot resize pictures.');
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, w, h);
-    ctx.drawImage(bitmap, 0, 0, w, h);
-    const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/jpeg', quality));
-    if (!blob) throw new Error('Could not prepare the picture.');
-    return blob;
-  } finally {
-    bitmap.close();
-  }
-}
-
 // ---------- Recording ----------
 
 export const MAX_RECORD_MS = 20_000;
@@ -60,7 +34,7 @@ export function describeMicError(e: unknown): string {
 /** Starts recording. Stops itself after 20 seconds. */
 export async function startRecording(onAutoStop?: () => void): Promise<Recorder> {
   if (!recordingSupported()) throw new Error('This browser cannot record sound.');
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
   const mime = pickRecordingMime();
   const rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
   const chunks: Blob[] = [];

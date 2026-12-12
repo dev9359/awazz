@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { buzz } from '../core/device';
 import { sync, useSync } from '../sync/instance';
 import { ago } from './SyncScreen';
+import { Icon } from './icons';
 
 interface Props {
   onEditor: () => void;
@@ -105,16 +106,20 @@ export function FamilyHome({ onEditor, onSync, onSettings, onPreview }: Props) {
 
       <nav className="family-nav">
         <button type="button" className="btn primary" onClick={onEditor}>
-          ✏️ Edit words, photos and voices
+          <Icon name="edit" size={22} />
+          Edit words, photos and voices
         </button>
         <button type="button" className="btn" onClick={onSync}>
-          👨‍👩‍👧 Family &amp; sync
+          <Icon name="family" size={22} />
+          Family &amp; sync
         </button>
         <button type="button" className="btn" onClick={onPreview}>
-          👁 See the patient screen
+          <Icon name="preview" size={22} />
+          See the patient screen
         </button>
         <button type="button" className="btn" onClick={onSettings}>
-          ⚙ Settings
+          <Icon name="settings" size={22} />
+          Settings
         </button>
       </nav>
 

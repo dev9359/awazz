@@ -117,7 +117,7 @@ export function OptionsEditor({ itemId, onBack }: { itemId: string; onBack: () =
               <button type="button" className="btn small" onClick={() => setForm({ id: o.id })}>
                 Edit
               </button>
-              <TwoStep label="✕" confirmLabel="Delete?" className="btn small danger" onConfirm={() => void deleteOption(o.id)} />
+              <TwoStep label="Delete" confirmLabel="Sure?" className="btn small danger" onConfirm={() => void deleteOption(o.id)} />
             </span>
           </li>
         ))}

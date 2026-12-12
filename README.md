@@ -2,25 +2,25 @@
 
 A free, open-source communication app for people who cannot speak, built first for a person with ALS who taps a phone with his knuckles. It works in **English and Hindi**, runs in the browser as an installable app (PWA), works **offline**, and costs nothing: no account, no subscription, no ads, no tracking.
 
-> **Status: v0.4.1.** The patient screen, the family editor, optional live sync with HELP alerts to family phones, a knuckle-friendly keyboard with word prediction, and single-switch scanning are built. Everything is tested in a phone-sized browser, against simulated servers and a local database, but **not yet on real phones, with a real patient, or with a real Supabase project**: do [docs/GATE-A-TEST.md](docs/GATE-A-TEST.md), the checks in [docs/SYNC-SETUP.md](docs/SYNC-SETUP.md) and read [SAFETY.md](SAFETY.md) before relying on any of it.
+> **Status: v0.5.0.** The patient screen, the family editor, optional live sync with HELP alerts to family phones, a knuckle-friendly keyboard with word prediction, single-switch scanning, a calmer look, a photo cropper and compressor, a louder family-recording player and a reorganised Settings are built. Everything is tested in a phone-sized browser, against simulated servers and a local database, but **not yet on real phones, with a real patient, or with a real Supabase project**: do [docs/GATE-A-TEST.md](docs/GATE-A-TEST.md), the checks in [docs/SYNC-SETUP.md](docs/SYNC-SETUP.md) and read [SAFETY.md](SAFETY.md) before relying on any of it.
 
 ## What it does today
 
 - **Big tiles you confirm on purpose.** A tile speaks only after a **double-tap** (default), a **hold**, or a single tap (for testing). Two fingers, drags and palm rests are ignored. After a tile speaks, touches pause briefly so one double-tap never speaks twice.
 - **Speaks out loud** through the phone speaker in English or Hindi, and shows the same sentence in big text.
-- **Likely now row.** The tiles at the top learn from his own use, on the phone. Yes and No are always there (pinned); the rest adapt to **what he says most**, **his habits through the day** (Tea around breakfast, medicine at its usual time, smooth around the clock), and **what he usually says next**: after "Pain" it offers "Medicine" if that is what he tends to say after it, with a small starter guess on day one that fades as his own history builds. Right after he says a phrase it makes room for something else, unless it is a phrase he habitually repeats. The row refreshes when he returns to Home and stays still while he is using it. By default only one tile adapts; Settings → "Likely now" tiles can raise it to 4.
+- **Likely now row.** The tiles at the top learn from his own use, on the phone. Yes and No are always there (pinned); the rest adapt to **what he says most**, **his habits through the day** (Tea around breakfast, medicine at its usual time, smooth around the clock), and **what he usually says next**: after "Pain" it offers "Medicine" if that is what he tends to say after it, with a small starter guess on day one that fades as his own history builds. Right after he says a phrase it makes room for something else, unless it is a phrase he habitually repeats. The row refreshes when he returns to Home and stays still while he is using it. By default only one tile adapts; Settings → Screen and theme → "Likely now" tiles can raise it to 4.
 - **Starter vocabulary** of about 140 phrases in English and Hindi: needs, comfort, food and drink, feelings, talk, things to do, urgent phrases.
 - **Choice groups with pictures or colours.** For example "Pillow" opens Blue, White, Grey, Soft, Firm.
 - **Build a sentence** from single words, then speak it.
 - **Keyboard (English and Hindi).** The **Type** tile opens big keys: letters A to Z, the full Devanagari set (consonants, vowels, matras, halant, nukta), numbers and punctuation. Keys use a single tap by default (typing needs speed), while **Speak** and **Clear all** still need a double-tap. The keyboard opens in the language of the app; **Undo**, **Delete** and **Space** are always there, and the text you typed is kept if you step back to the tiles. Key size (large, medium, small) and single or double-tap for keys are in Settings.
-- **Word and sentence prediction.** Three suggestion slots offer the word you are typing, the next likely word, and one whole sentence from the phrases and sentences he used before. It works offline, learns only on the phone, and never speaks by itself. Sentences he types and speaks are remembered on the phone only (never synced, never in backups) and can be erased in Settings → Safety → Clear history.
+- **Word and sentence prediction.** Three suggestion slots offer the word you are typing, the next likely word, and one whole sentence from the phrases and sentences he used before. It works offline, learns only on the phone, and never speaks by itself. Sentences he types and speaks are remembered on the phone only (never synced, never in backups) and can be erased in Settings → Privacy and PIN → Clear history.
 - **Switch scanning (optional).** For days when aiming is too hard: one tap anywhere on the screen picks whatever is lit. The highlight starts with HELP's row, then goes row by row; a tap on a row steps into it, a second tap picks. Speed and an optional step beep are in Settings.
 - **HELP button.** A loud siren plus a spoken request, until someone holds "I am here" for 2 seconds. It works with no internet. It cannot dial a phone, see [SAFETY.md](SAFETY.md).
-- **Family editor** (behind the PIN): add, edit, reorder, hide and delete categories and tiles; add **photos** (camera or gallery, shrunk on the phone); build **choice groups** such as pillow colours; add **people** tiles that call a name aloud; mark tiles to always show in "Likely now".
-- **Family voices.** Record a family member saying any sentence, in each language. The recording plays instead of the phone voice, which gives the best Hindi.
+- **Family editor** (behind the PIN): add, edit, reorder, hide and delete categories and tiles; add **photos** (camera or gallery, then **crop** to a square, wide, tall or whole picture; every photo is compressed on the phone to about 90 KB or less); build **choice groups** such as pillow colours; add **people** tiles that call a name aloud; mark tiles to always show in "Likely now".
+- **Family voices.** Record a family member saying any sentence, in each language. The recording plays instead of the phone voice, which gives the best Hindi. Recordings are **lifted and levelled** when played (Settings → Voice and sound → Family recordings: Normal, Louder, Loudest) through a limiter, so a quiet recording carries across the room without crackling. **The phone's own built-in voice cannot be amplified by a web page**: it follows the phone's media volume. An optional **chime before speaking** and a **sound check** are in the same place.
 - **Backup and restore** to one file (tiles, photos, recordings; never the PIN or usage history). Share it by WhatsApp or save it, and restore on another phone.
 - **Voice check on first run** so Hindi is not silently read with an English voice.
-- **Settings behind a 3-second hold and a PIN** (confirm mode and timing, grid size, keyboard, scanning, languages, speaking speed, PIN).
+- **Settings behind a 3-second hold and a PIN**, grouped into clear topics instead of one long list: *This phone and family*, *Tiles and words*, *Touch and confirming*, *Voice and sound*, *Keyboard*, *Switch scanning*, *HELP and alarm*, *Screen and theme* (dark, light or automatic), *Privacy and PIN*, *About*. Every row shows its current value; Touch has a **Use recommended settings** button.
 - **Works offline** after the first load. All data stays on the phone unless you switch on family sync.
 - **Optional family sync** (free Supabase plan, in your own account). Family members join with a one-time invite and see the same tiles, photos and recordings; edits made on any phone reach the others, and edits made offline are kept and sent later. Starter phrases are never overwritten, and the patient's phone keeps working with no internet.
 - **HELP alerts to the family** (optional). Pressing HELP also notifies every other family phone (Web Push, works for Android and iPhone 16.4+ after Add to Home Screen) and optional Telegram chats, repeating until someone taps **I'm coming**, which the patient sees on his screen. The loud siren on his own phone does not depend on any of this.
@@ -59,7 +59,7 @@ Open the address it prints on your computer. To try it on a phone on the same Wi
 4. Pin the app so it cannot be left by accident: Android **screen pinning**, iPhone **Guided Access**.
 5. Add the family: hold ⚙ for 3 seconds, enter the PIN, **Open the editor** (see [docs/EDITOR.md](docs/EDITOR.md)).
 6. Change the PIN (default `1234`): hold ⚙ for 3 seconds, enter the PIN, **Safety → Change PIN**.
-7. Try double-tap, then adjust the window in Settings → Touch until it feels right.
+7. Try double-tap, then adjust the window in Settings → Touch and confirming until it feels right.
 
 ### Turn on family sync and alerts (optional)
 
@@ -92,7 +92,7 @@ npm run build       # production build in dist/
 npm run preview     # serve dist/ locally
 ```
 
-Stack: Vite, React, TypeScript, Dexie (IndexedDB), Workbox via vite-plugin-pwa, bundled fonts (Inter, Noto Sans Devanagari, both OFL). Servers are optional: only family sync uses Supabase (database, login, file storage, two small Edge Functions), and only in a project you own.
+Stack: Vite, React, TypeScript, Dexie (IndexedDB), Workbox via vite-plugin-pwa, bundled fonts (Atkinson Hyperlegible Next and Anek Devanagari, both OFL) and Lucide icons (ISC); see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Servers are optional: only family sync uses Supabase (database, login, file storage, two small Edge Functions), and only in a project you own.
 
 Layout:
 

@@ -56,7 +56,7 @@ export function VoiceCheck({ onFinish }: { onFinish: () => void }) {
           <h2>1. English voice</h2>
           <p>{englishVoice ? `Voice: ${englishVoice.name} (${englishVoice.lang})` : 'No English voice found.'}</p>
           <button className="btn" onClick={() => speak('Hello. This is Awaaz speaking.', 'en')}>
-            ▶ Play English test
+            Play English test
           </button>
           <p>Could you hear it clearly?</p>
           <div className="row">
@@ -85,7 +85,7 @@ export function VoiceCheck({ onFinish }: { onFinish: () => void }) {
               : 'No Hindi voice was found. Hindi words would be read with an English voice and sound wrong.'}
           </p>
           <button className="btn" onClick={() => speak('नमस्ते, मैं आवाज़ हूँ। आपकी बात सुनने के लिए तैयार हूँ।', 'hi')}>
-            ▶ Play Hindi test
+            Play Hindi test
           </button>
           <p>Did it sound like proper Hindi?</p>
           <div className="row">
@@ -121,7 +121,7 @@ export function VoiceCheck({ onFinish }: { onFinish: () => void }) {
           <ul>
             <li>Double-tap a tile to make it speak. The first tap makes the tile glow and beep softly.</li>
             <li>The red HELP bar at the top sounds a loud alarm. Hold "I am here" for 2 seconds to stop it.</li>
-            <li>To open Settings, hold the ⚙ button at the bottom for 3 seconds. The PIN is 1234 until you change it.</li>
+            <li>To open Settings, hold the Settings button at the bottom for 3 seconds. The PIN is 1234 until you change it.</li>
             <li>Keep a physical call bell too. This app cannot dial a phone number by itself.</li>
           </ul>
           <button className="btn primary" onClick={() => void finish()}>

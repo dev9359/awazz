@@ -45,7 +45,9 @@ const SETTING_RANGES: Record<string, [number, number] | 'bool' | string[]> = {
   helpConfirm: ['same', 'single'],
   navSingleTap: 'bool',
   armSound: 'bool',
-  theme: ['dark', 'light'],
+  theme: ['dark', 'light', 'auto'],
+  recordingBoost: ['off', 'louder', 'loudest'],
+  attentionChime: 'bool',
 };
 
 export function cleanSettings(raw: unknown): Partial<Settings> {

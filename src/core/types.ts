@@ -64,9 +64,10 @@ export interface UsageEvent {
 }
 
 export type ConfirmMode = 'double' | 'hold' | 'single';
-export type Theme = 'dark' | 'light';
+export type Theme = 'dark' | 'light' | 'auto';
 export type KeyboardSize = 'large' | 'medium' | 'small';
 export type ScanMode = 'off' | 'auto';
+export type BoostLevel = 'off' | 'louder' | 'loudest';
 
 export interface Settings {
   /** Active language for labels and speech. */
@@ -105,4 +106,8 @@ export interface Settings {
   scanMode: ScanMode;
   /** How long the scan highlight stays on each tile. */
   scanMs: number;
+  /** Lifts quiet family recordings (see loudness.ts). The phone's own voice cannot be lifted. */
+  recordingBoost: BoostLevel;
+  /** A short chime before the voice speaks, so people nearby look up. */
+  attentionChime: boolean;
 }
